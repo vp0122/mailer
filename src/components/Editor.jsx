@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import MailFrame from './MailFrame.jsx';
+import EditablePreview from './EditablePreview.jsx';
 import { cleanPastedHtml, htmlToText, looksLikeHtml, textToHtml } from '../util.js';
 
 const MODES = [
@@ -130,12 +130,7 @@ function HtmlArea({ html, onChange, onSubject }) {
           onPaste={onPaste}
         />
       </div>
-      <div className="html-preview">
-        <div className="pane-label">Preview</div>
-        <div className="html-preview-frame">
-          <MailFrame html={html} fill />
-        </div>
-      </div>
+      <EditablePreview html={html} onChange={onChange} />
     </div>
   );
 }

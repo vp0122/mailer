@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 
+// Elements marked data-am are added for display only and stripped when the preview is serialized.
+const BASE = '<base target="_blank" data-am>';
 const BASE_STYLE =
-  '<base target="_blank"><style>body{margin:0;padding:4px;font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#111;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>';
+  BASE +
+  '<style data-am>body{margin:0;padding:4px;font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#111;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>';
 
-function toDocument(html) {
+export const isFullDocument = (html) => /<html[\s>]/i.test(String(html || ''));
+
+export function toDocument(html) {
   const src = String(html || '');
-  if (/<html[\s>]/i.test(src)) {
-    return /<head[^>]*>/i.test(src) ? src.replace(/<head[^>]*>/i, (m) => m + '<base target="_blank">') : src;
+  if (isFullDocument(src)) {
+    return /<head[^>]*>/i.test(src) ? src.replace(/<head[^>]*>/i, (m) => m + BASE) : src;
   }
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">${BASE_STYLE}</head><body>${src}</body></html>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8" data-am>${BASE_STYLE}</head><body>${src}</body></html>`;
 }
 
 // Scripts never run (no allow-scripts); same-origin is only used to measure the height.

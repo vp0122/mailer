@@ -220,3 +220,9 @@ button.row:hover { background: #fafafa; }
 .html-preview { display: flex; flex-direction: column; background: #f4f4f5; min-height: 0; }
 .html-preview-frame { flex: 1; margin: 0 16px 16px; background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid #e6e6e6; }
 .pane-label { font-size: 12px; font-weight: 600; color: #666; padding: 10px 16px 6px; }
+.preview-head { display: flex; justify-content: space-between; align-items: center; padding-top: 6px; padding-bottom: 6px; }
+.editing-tag { margin-left: 8px; background: #e8f0fe; color: #1d4ed8; border-radius: 6px; padding: 1px 7px; font-weight: 500; }
+.mini { border: 1px solid #d9d9d9; background: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 500; }
+.mini.on { background: #000; color: #fff; border-color: #000; }
+.preview-tools { margin: 0 16px 6px; width: auto; max-width: none; }
+.html-preview-frame.editing { outline: 2px solid #93b4f5; outline-offset: -2px; }
