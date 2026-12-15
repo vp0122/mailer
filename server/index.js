@@ -88,7 +88,7 @@ async function inboxBase(req) {
 
 let recentCache = { at: 0, list: [] };
 async function recentEmails() {
-  if (Date.now() - recentCache.at < 10_000) return recentCache.list;
+  if (Date.now() - recentCache.at < 3_000) return recentCache.list;
   const data = await resend('GET', '/emails?limit=100');
   recentCache = { at: Date.now(), list: data?.data || [] };
   return recentCache.list;
@@ -143,19 +143,18 @@ app.get('/api/inboxes/:inbox/threads', wrap(async (req, res) => {
   const folder = String(req.query.folder || 'inbox');
   const q = String(req.query.q || '').trim();
   const base = await inboxBase(req);
-  let threads;
-  let unread = null;
-  if (q) {
-    threads = (await resend('GET', `${base}/threads/search?query=${enc(q)}&limit=50`))?.data || [];
-  } else if (folder === 'sent') {
-    threads = (await resend('GET', `${base}/threads?folders=sent&limit=50`))?.data || [];
-  } else {
-    if (!FOLDERS.includes(folder)) throw httpError(400, `Unknown folder ${folder}.`);
-    // The folders filter can return a thread whose own folder field has since changed, so trust the field.
-    const all = (await resend('GET', `${base}/threads?folders=${FOLDERS.join(',')}&limit=100`))?.data || [];
-    threads = all.filter((t) => (t.folder || 'inbox') === folder);
-    unread = Object.fromEntries(FOLDERS.map((f) => [f, all.filter((t) => t.folder === f && t.read === false).length]));
-  }
+  if (!q && folder !== 'sent' && !FOLDERS.includes(folder)) throw httpError(400, `Unknown folder ${folder}.`);
+  const [all, other] = await Promise.all([
+    resend('GET', `${base}/threads?folders=${FOLDERS.join(',')}&limit=100`).then((d) => d?.data || []),
+    q
+      ? resend('GET', `${base}/threads/search?query=${enc(q)}&limit=50`).then((d) => d?.data || [])
+      : folder === 'sent'
+        ? resend('GET', `${base}/threads?folders=sent&limit=50`).then((d) => d?.data || [])
+        : null,
+  ]);
+  // The folders filter can return a thread whose own folder field has since changed, so trust the field.
+  const threads = other || all.filter((t) => (t.folder || 'inbox') === folder);
+  const unread = Object.fromEntries(FOLDERS.map((f) => [f, all.filter((t) => t.folder === f && t.read === false).length]));
   if (folder === 'sent' || q) {
     const recent = await recentEmails().catch(() => []);
     for (const t of threads) t.status = statusForThread(t, recent);

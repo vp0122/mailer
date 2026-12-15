@@ -3,6 +3,7 @@ import Editor, { bodyIsEmpty } from './Editor.jsx';
 import MailFrame from './MailFrame.jsx';
 import StatusBadge from './StatusBadge.jsx';
 import { api } from '../api.js';
+import { isPending, usePolling } from '../usePolling.js';
 import { fmtAddr, fullDate, shortAddr, timeAgo } from '../util.js';
 
 const emptyReply = () => ({ mode: 'text', text: '', html: '' });
@@ -26,9 +27,11 @@ export default function ThreadView({ inbox, thread, onBack, onChanged, onFollowU
   useEffect(() => {
     load();
     if (thread.read === false) api.updateThread(inbox, thread.id, { read: true }).then(onChanged, () => {});
-    const timer = setInterval(load, 30_000);
-    return () => clearInterval(timer);
   }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  usePolling(load, {
+    fast: !!emails?.some((e) => e.direction === 'outbound' && isPending(e.status, e.received_at || e.created_at)),
+  });
 
   const move = async (target) => {
     try {

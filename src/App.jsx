@@ -3,6 +3,7 @@ import Compose from './components/Compose.jsx';
 import ThreadList from './components/ThreadList.jsx';
 import ThreadView from './components/ThreadView.jsx';
 import { api } from './api.js';
+import { isPending, usePolling } from './usePolling.js';
 
 const FOLDERS = [
   ['inbox', 'Inbox', '📥'],
@@ -46,14 +47,17 @@ export default function App() {
   }, [loadConfig]);
 
   const listRequest = useRef(0);
-  const loadList = useCallback(async () => {
+  const loadList = useCallback(async (silent = false) => {
     if (!inbox) return;
     const reqId = ++listRequest.current;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       let rows;
-      if (folder === 'drafts' && !search) rows = await api.drafts(inbox);
-      else {
+      if (folder === 'drafts' && !search) {
+        const [drafts, data] = await Promise.all([api.drafts(inbox), api.threads(inbox, 'inbox').catch(() => null)]);
+        rows = drafts;
+        if (data?.unread) setUnread(data.unread);
+      } else {
         const data = await api.threads(inbox, folder, search);
         rows = data.threads;
         if (data.unread) setUnread(data.unread);
@@ -69,11 +73,13 @@ export default function App() {
   }, [inbox, folder, search]);
 
   useEffect(() => {
-    if (view.type !== 'list') return;
-    loadList();
-    const timer = setInterval(loadList, 30_000);
-    return () => clearInterval(timer);
+    if (view.type === 'list') loadList();
   }, [loadList, view.type]);
+
+  usePolling(() => loadList(true), {
+    active: view.type === 'list',
+    fast: items.some((i) => isPending(i.status, i.received_at || i.updated_at || i.created_at)),
+  });
 
   const openFolder = (f) => {
     setFolder(f);
